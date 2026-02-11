@@ -1,0 +1,234 @@
+import csv
+import datetime
+from fileinput import filename
+from importlib.metadata import files
+from flask import Flask, flash, json, request, render_template, send_file, redirect, send_from_directory, session, url_for # type: ignore
+import os
+import dropbox # type: ignore
+from cryptography.fernet import Fernet # type: ignore
+from flask import Flask, render_template, request # type: ignore
+from datetime import datetime
+import re
+
+
+app = Flask(__name__)
+
+users = {}
+
+
+['admin', 'user1']
+
+# Load Dropbox token from environment variable
+#DROPBOX_ACCESS_TOKEN = "sl.u.AFrz1FPIyaOzkwr5hPPLSH1FenCcA68Y7g-xelZMPKueRUv35-NehksqwxbAQS7odcb3nPUishNOIQ1wF2ibmpTMFMnJAmtqhXQOY8XYimLLFFymdjQjBM4UFDlSk9KKh3VQkIHEhGxoIwDDfbZn8q4y6vzubhLRmFNe9MEzxRuAUbCwzmC47SOtWtAH3YjZLLH3-Y8UOloRPeI7KtjonVMMPzLAndvaI8C4HyhPLIAPFsrI8yOMa6YSxWN8FJyj_Pu5_Hf9Zgf6VcvfnK5SjuH0Gx2r3w_yHUkXYDDb9K3kivw7fZhJ5YTWPapnIyVkQi3Wll2cO9hcgOl5im9XbNlO5K2z3P6fU0zqzFEF502vDB2VAd8azm4AbrgAc8qnTww0nuUHLgeYWgI4ATDitkbn56WSkSVP9RHB9zopFgboUKV47cSUuGJYFLKpTozutWgpyAlm4dlWq3W9uYhfCnhozP12mfeHZkwIMM9ymAoI6yMs3xLnAj1ZUne0P-iukG-dqTeEkKO9aomIwA-o8EL8DA7e6gGz0_VudVHuvW1DSBAktjPq8VdsO9w05SWYFbzLap-IIZWoFm7V4348d_Tu7OH_VPYHm9jN23lNcb0luBx0vbKseawKBbjnsusWoH4Sr5HV15hNaRxk6xyL5P7fGCqh-boaRR8enIBFK5ymDRWGS5RiL3w8OK4BU9OKkUa_8d0PvdNnslHJNp9dNSsg-8ssrXCi2-KHI476VqwHoieW6x0rx-CXpWHXS1GO5udYzKGJjWOoQCZH72FF1ODiiN-Xu2ze76x7uaWMqdamml-dLtHAfwd00RU4gkB7EHymgmsURUY3KjauRWVzIb8-9kVO0oPA4-9uJtCqdp8K-LpewIOpOHqhGAStfBssNeerDJOivY3B7-jVa7B5C9VCFI7g_o26p5wAnOm4FLbw72ihhJDR03V-PHjg_Wt-nJL6_bbC7nQ29o0fuAjnAt7Id82eINImGYq8_2-QCggYettPkJQjLEV0wk3Wfy08ZANEhJzk6OhqpC1r_9r0c-GvOHqNS2LZYCvCUUpyZ-X5d5gdNtNX-hftVjQTXxP-aJATWXcyHqDEkp0irYCK4i6-_gTF6ERUkiPIfTuTFJWqQttEEWpa9JYEGL1x4vlSbP9GXP5yhVRjVp-01Ij_mM0O2G2ySIWqEqblXBvGGru-ziAkh8DfaOk5B6i_XJoYYCCEVu5OAUfV79cbIEH7wzbFeNffo43Ia44-hOvjfpfqOxEhtvkEAjsUu9AtXFWeZDHBs-iTcmCDmDIhlklKGGbbRktSeUv4Atpl2jQGH__lslgzN-4g8Yfvg_8iwz4HLW8Pt7v0SPTBuyc2yZudDZOgHWqFTDhay7qXGxGKgjdpn33CElUBDEkQ8d4vfPXOdrWRQ_HQCkmoSoHtebp96vHRiuR9v-mIVqbZWF3bl_VY3w"
+db_client = dropbox.Dropbox("sl.u.AFspnugHVUqud_fgvs24G92pINUgrOp_Krcs21FCbyj0h3yaKs5wZYW7AoS7GTlyPF2AkMLb4OCNn5yFtG4HbG63ZP-gzuNLYyskuD-SYJOu0erMfI2nbOTctUm3VrYkYm6AkKu0D9E2C08fZZfHwFLSDx0aN41KsNscUFu5j2ZcxUjjRNwlUNM_pXJZSGCBzbsmwtfw0GOxaAVhpCp4MB49Ma0Fd-xgg3BCCGASifasm0nrgMHhrlHIV0PL9aGk2sXJxwJLWpg1C1hpohSVGxEs_9UFi92xBJWvV23jfyB7EuquniRBsG6hpaW22cRfKAq-pEjP1h8IlqYrKeA1W_497xO6uvumYEnq6pkyY0UiWSbsysrc3X43P5bVloPTOom4JoJl6om4_Mqx4gMJMFVXWmRSl6kTNMRGX-xeClNiA-9yRa98Yw_OlwN90m_iFRIbOsX-ssafbRme9SJXzqnwszmTmbt7A9ERR630TZuIChEfzTM6sIdM2wRzT1ErOMKDcoEvzdhF-PV5FLEAIsrYKQjOSX9G4vrY9y5WbF7ZqEsqCzfops4d1RxRx_H1KO_nxR0RBF0OclHkAeWwZHS6iQrGwEdVjhQv1lkDeOq-RRRoUJzw0SZ4awtEPH_2ULHcrdYG33p4_XwOAiofhsREld8lPrmL6Zt5x-mOvxMTPvKxJatVIE_TIrP5D-hS3qE5z4z-dCIBfdq-X2dLGJfYi1_c0k5irSaVrhjEGsfAxfSWNRaQAJeELOKCyeOmaBlcv_F8YVMuc6hPRmEC4s9uLXQ-TrVnuxU5GV3DpFWIqlaL0vw13aGX2V6mMCjX58pV8DD4pkbT047v2sX8dlBCJrarSChUiqrEsNNFxHIO3O_Ru3un3DiPu32_elSyYGTWT4rQQuvBHz2DzZ2BkTgo-ym7MgzCmQyilE1r8qyFmaL8lzPPl59ev_X63XA1vRGq4Q7OhpUJrPUjTQjqxit_dTVXNO3rNXHlfxQgYAR3ihqDE1dRCmnrbd4ec7TeEgxUHArPwxYCc90u_8009f6zdv_ktJNxVITnAVMChkQlKaVSCQ1F1L4vCVLF3bcjHzR92ckyHbYxi_MUwGp_iDE5Sb2GNcWDVgV6tn7cpHxDCWOIV0gy8W4n19vJSzhRw8cpAPezvBWQcjKDgYkE2CZraRRNVZv-QmZtQhBmfRIt2b_JjS09XGP7t0zZzyZW6W21nFncmz-S9Gru96sEIUrQyymKtWOYgr_0PeAPkjii0lsM92tklqv3SZ_jCQXKjfW0aLh49EHyK54HZZzS32kWg9G0LPIjvYX20ZhgO04KWg8t7G15bk6vpJwVdgK0xn9pzBfvZmWcvoBdlHkHObifuOFVXiWQTqmNl30XkO36XXEyJTlZrGSI0CP5_82TzRFsRzUFWAxWc0o8jnDa6fCRZLRE2YaBF3x_eyydDR7o1Q")
+app.secret_key = 'madhu'
+
+# Encryption key
+KEY = Fernet.generate_key()
+cipher = Fernet(KEY)
+@app.route('/')
+def home():
+    return render_template('index1.html')
+#@app.route('/')
+#def index1():
+ #   files = os.listdir(app.config["UPLOAD_FOLDER"])
+  #  return render_template('index1.html', files=files)
+@app.route('/index')
+def index():
+    return render_template('index.html')
+@app.route('/about')
+def about():
+    return render_template('about.html')
+@app.route('/contact')
+def contact():
+    return render_template('contact.html')  # Ensure you have a contact.html file
+
+@app.route('/file_list')
+def file_list():
+    try:
+        files = db_client.files_list_folder('').entries  # Lists all files in the root directory
+        file_names = [file.name for file in files]
+        return render_template('file_list.html', files=file_names)
+    except Exception as e:
+        return f"Error: {str(e)}"
+@app.route('/download/<filename>')
+def download_file(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename, as_attachment=True)
+
+    files = os.listdir(UPLOAD_FOLDER)
+    file_names = [f for f in files if os.path.isfile(os.path.join(UPLOAD_FOLDER, f))]
+    return render_template('file_list.html', files=file_names)
+@app.route('/preview/<filename>')
+def preview_file(filename):
+    file_url = url_for('uploaded_file', filename=filename)
+    return render_template('preview_file.html', filename=filename, file_url=file_url)
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    return send_from_directory(UPLOAD_FOLDER, filename)
+
+
+@app.route('/manual_decrypt', methods=['POST'])
+def manual_decrypt():
+    try:
+        enc_filename = request.form['filename']
+        original_filename = enc_filename.replace(".enc", "")
+
+        metadata, res = db_client.files_download(f"/{enc_filename}")
+        encrypted_data = res.content
+
+        # Load encryption key from stored file
+        key_file_path = f"keys/{original_filename}.key"
+        if not os.path.exists(key_file_path):
+            return f"Error: Decryption key not found at {key_file_path}"
+
+        with open(key_file_path, 'rb') as key_file:
+            aes_key = key_file.read()
+
+        decrypted_data = Fernet(aes_key).decrypt(encrypted_data)
+
+        decrypted_filepath = f"decrypted_{original_filename}"
+        with open(decrypted_filepath, 'wb') as file:
+            file.write(decrypted_data)
+
+        return send_file(decrypted_filepath, as_attachment=True)
+    except Exception as e:
+        return f"Error: {str(e)}"
+    
+UPLOAD_FOLDER = 'uploads'
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+USER_DATA_FILE = 'users.json'
+
+# Ensure user data file exists
+if not os.path.exists(USER_DATA_FILE):
+    with open(USER_DATA_FILE, 'w') as f:
+        json.dump({}, f)
+
+def read_users():
+    with open(USER_DATA_FILE, 'r') as f:
+        return json.load(f)
+
+def write_users(users):
+    with open(USER_DATA_FILE, 'w') as f:
+        json.dump(users, f, indent=4)
+
+
+@app.route('/login', methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+        users = read_users()
+
+        if username in users and users[username]["password"] == password:
+            role = users[username]["role"]
+
+            if role == "Admin":
+                logins = []
+                try:
+                    with open("user_log.csv", "r") as file:
+                        reader = csv.reader(file)
+                        logins = list(reader)
+                except FileNotFoundError:
+                    pass
+                return render_template("admin.html", logins=logins)
+
+            elif role == "User":
+                log_user_login(username)
+                return render_template("index.html", username=username)
+
+        return render_template("error.html")
+    
+    return render_template("login.html")  # <-- Add this line to show the login form
+
+
+def log_user_login(username):
+    with open("user_log.csv", mode="a", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow([username, datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+
+@app.route('/reg', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        email = request.form['email']
+        role = request.form['role']
+
+        if os.path.exists('users.json'):
+            with open('users.json', 'r') as f:
+                try:
+                    users = json.load(f)
+                except json.JSONDecodeError:
+                    users = {}
+        else:
+            users = {}
+
+        if username in users:
+            return render_template("username_exists.html")
+
+        users[username] = {
+            'password': password,
+            'email': email,
+            'role': role
+        }
+
+        with open('users.json', 'w') as f:
+            json.dump(users, f, indent=4)
+
+        flash("Registered successfully! Please login.")
+        return redirect(url_for('login'))
+
+    return render_template('reg.html')
+
+
+
+
+
+    
+@app.route('/logout')
+
+def logout():
+    session.clear()  # or session.pop('username', None)
+    return redirect(url_for('index1'))  # or wherever you want to redirect
+
+
+@app.route('/upload',methods=['GET', 'POST'])
+
+def upload():
+    file = request.files.get('file')
+    
+    if not file:
+        return render_template('update.html', success=False, message="No file selected. Please try again.")
+
+    file_path = os.path.join("uploads", file.filename)  # Ensure 'uploads' folder exists
+    os.makedirs("uploads", exist_ok=True)
+    file.save(file_path)
+
+    # Encrypt file
+    with open(file_path, 'rb') as f:
+        encrypted_data = cipher.encrypt(f.read())
+
+    with open(file_path, 'wb') as f:
+        f.write(encrypted_data)
+
+    # Save encryption key
+    key_file_path = f"keys/{file.filename}.key"
+    os.makedirs("keys", exist_ok=True)
+    with open(key_file_path, 'wb') as key_file:
+        key_file.write(KEY)
+
+    # Upload encrypted file to Dropbox
+    with open(file_path, "rb") as f:
+        db_client.files_upload(f.read(), f"/{file.filename}")
+
+    return render_template('update.html', success=True, message="File uploaded and encrypted successfully!")
+if __name__ == '__main__':
+    os.makedirs('keys', exist_ok=True)
+    os.makedirs('uploads', exist_ok=True)
+    os.makedirs('tmp', exist_ok=True)
+    
+
+    app.run(debug=True)
+   
